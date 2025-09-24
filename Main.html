@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>⚡ Jack's Reading App ⚡</title>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Press+Start+2P&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --ink:#0f1222;
+      --panel:#0f1427;
+      --brand-1:#7C4DFF;
+      --brand-2:#22d3ee;
+      --cta:#FF8A00;
+      --muted:#eef2f7;
+      --card:#11131f;
+      --glass: rgba(255,255,255,.08);
+      --glow:#74f0ff;
+      --danger:#ef4444;
+      --success:#22c55e;
+      --accent:#ffd54f;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:'Baloo 2',system-ui,-apple-system,sans-serif;
+      background:radial-gradient(1200px 800px at 20% 10%, #2b2d42, #0b1020 60%);
+      color:#e6ecff;
+    }
+    .scanlines{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0, rgba(255,255,255,.03) 1px, transparent 2px, transparent 4px)}
+    .container{max-width:1100px;margin:24px auto;padding:16px}
+    .shell{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.15);backdrop-filter: blur(8px);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 3px rgba(255,255,255,.06);overflow:hidden}
+    header{background:linear-gradient(45deg,#0b1020,#0f1427,#151c34);color:#fff;padding:18px 20px;text-align:center;position:relative;border-bottom:1px solid rgba(255,255,255,.12)}
+    header h1{margin:0 0 2px;font-size:1.8rem;letter-spacing:.5px;font-family:'Orbitron', system-ui; color:#9be8ff;text-shadow:0 0 10px rgba(34,211,238,.7),0 0 20px rgba(34,211,238,.35)}
+    header p{margin:0;opacity:.85}
+    main{padding:20px}
+
+    /* NAV */
+    .topbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+    .nav{position:relative;border:none;padding:10px 14px;border-radius:12px;font-weight:800;cursor:pointer;background:#1b2237;color:#e6ecff;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+    .nav.primary{background:linear-gradient(45deg,#3b82f6,#22d3ee);color:#0b1020}
+    .badge{position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border-radius:999px;padding:2px 6px;font-size:.72rem;border:2px solid #0b1020;cursor:pointer}
+
+    .panel{display:none}
+    .panel.active{display:block}
+    .section-title{font-size:1.4rem;margin:8px 0 14px;color:#cfe1ff;text-align:center}
+
+    .card{background:var(--glass);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:20px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+
+    /* GAME-Y TILES */
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+    .tile{position:relative;background:#141a2d;border:2px solid #24304e;border-radius:16px;padding:18px;text-align:center;cursor:pointer;transition:transform .12s ease, box-shadow .12s ease}
+    .tile:before{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:0 0 24px rgba(116,240,255,.25), inset 0 0 12px rgba(255,255,255,.04)}
+    .tile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+    .emoji{font-size:2rem}
+    .tile h3{margin:8px 0 0;color:#e6ecff}
+    .tile small{color:#9fb3ff}
+
+    .counter{display:inline-block;background:#0b1020;color:#ffd54f;border-radius:999px;padding:4px 10px;font-size:.85rem;margin-left:8px;border:1px solid #ffd54f}
+
+    .chip{display:inline-flex;gap:8px;align-items:center;background:#10162a;border:1px solid #273553;border-radius:9999px;padding:8px 12px;font-weight:800;color:#e6ecff}
+    .chip button{border:none;background:transparent;cursor:pointer;font-size:1rem;color:#9fb3ff}
+    .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+
+    .btn{border:none;padding:12px 16px;border-radius:12px;font-weight:800;cursor:pointer}
+    .btn.ok{background:linear-gradient(45deg,#22c55e,#a3e635);color:#0b1020}
+    .btn.practice{background:linear-gradient(45deg,#f59e0b,#f97316);color:#0b1020}
+    .btn.clear{background:linear-gradient(45deg,#ef4444,#f43f5e);color:#fff}
+    .btn.dark{background:#1b2237;color:#e6ecff;border:1px solid rgba(255,255,255,.08)}
+
+    .controls{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+    .big-text{font-family:'Press Start 2P', monospace;font-size:3.6rem;font-weight:900;color:var(--accent);text-align:center;margin:12px 0;text-shadow:0 0 14px rgba(255,213,79,.35)}
+    .sentence{font-size:1.25rem;line-height:1.7;text-align:center;background:#0f1427;border:1px solid #273553;border-radius:12px;padding:16px;margin:10px 0;color:#dbe7ff}
+    .word{display:inline-block;padding:2px 6px;margin:0 2px;border-radius:8px;cursor:pointer}
+    .word:hover{background:#1b2237}
+    .word.marked{background:#14213d;box-shadow:inset 0 0 0 2px #22d3ee}
+
+    .story-block{margin:14px 0;padding:16px;background:#0f1427;border:1px solid #273553;border-radius:12px}
+    .story-line{margin:6px 0;padding:8px 10px;background:#101a33;border-radius:10px}
+
+    /* LANDING */
+    .landing{display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px}
+    .landing h2{font-family:'Orbitron', monospace;font-size:1.7rem;margin:0;display:flex;align-items:center;gap:12px;color:#9be8ff;text-shadow:0 0 12px rgba(34,211,238,.8),0 0 22px rgba(34,211,238,.4)}
+    .pulse{animation:pulse 1.2s infinite alternate}
+    @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.15)}}
+    .enter{font-family:'Press Start 2P', monospace;font-size:1rem;border-radius:14px;padding:16px 22px;background:linear-gradient(90deg,#22d3ee,#3b82f6);color:#0b1020;border:none;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+    .enter:hover{transform:translateY(-2px)}
+
+    /* MODALS / TOAST */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:50}
+    .modal.show{display:flex}
+    .modal-card{background:#0b1020;border:1px solid #273553;border-radius:18px;padding:22px;max-width:560px;width:92%}
+    .modal-card h3{margin:0 0 8px;font-family:'Orbitron';color:#9be8ff;text-shadow:0 0 12px rgba(34,211,238,.5)}
+    .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0b1020;color:#9be8ff;border:1px solid #273553;border-radius:12px;padding:10px 14px;display:none;z-index:60}
+    .toast.show{display:block}
+  </style>
+</head>
+<body>
+  <div class="scanlines"></div>
+  <div class="container">
+    <div class="shell">
+      <header>
+        <h1>⚡ Jack's Reading App ⚡</h1>
+        <p>Sounds • Words • Sentences • Stories</p>
+      </header>
+      <main>
+        <!-- GLOBAL NAV (Main Screen) -->
+        <div class="topbar">
+          <button class="nav primary" onclick="show('home')">🏠 Home<span id="badge-home" class="badge" style="display:none" onclick="openPracticeModal(event)" title="Open Practice"></span></button>
+          <button class="nav" onclick="show('sounds')">🔊 Focus Sounds<span id="badge-sounds" class="badge" style="display:none" onclick="openPracticeModal(event)" title="Practice Sounds ready"></span></button>
+          <button class="nav" onclick="show('words')">💎 Focus Words<span id="badge-words" class="badge" style="display:none" onclick="openPracticeModal(event)" title="Practice Words ready"></span></button>
+          <button class="nav" onclick="show('sentences')">📖 Focus Sentences</button>
+          <button class="nav" onclick="show('stories')">🎮 Stories</button>
+        </div>
+
+        <!-- LANDING PAGE (Welcome + Enter) -->
+        <section id="panel-landing" class="panel active">
+          <div class="card landing">
+            <h2><span class="pulse">⚡</span> Welcome Jack <span class="pulse">⚡</span></h2>
+            <p style="margin:0;color:#cfe1ff;text-align:center">Tap ENTER to start your reading adventure!</p>
+            <button class="enter" onclick="enterApp()">▶ ENTER</button>
+          </div>
+        </section>
+
+        <!-- HOME (No practice tiles; sleek 4 buttons) -->
+        <section id="panel-home" class="panel">
+          <h2 class="section-title">Start</h2>
+          <div class="grid">
+            <div class="tile" onclick="show('sounds')">
+              <div class="emoji">🔊</div>
+              <h3>Focus Sounds</h3>
+              <small>Random order each time</small>
+            </div>
+            <div class="tile" onclick="show('words')">
+              <div class="emoji">💎</div>
+              <h3>Focus Words</h3>
+              <small>Shuffle & mark tricky ones</small>
+            </div>
+            <div class="tile" onclick="show('sentences')">
+              <div class="emoji">📖</div>
+              <h3>Focus Sentences</h3>
+              <small>Do 4 → certificate</small>
+            </div>
+            <div class="tile" onclick="show('stories')">
+              <div class="emoji">🎮</div>
+              <h3>Stories</h3>
+              <small>Lines split by full stops</small>
+            </div>
+          </div>
+        </section>
+
+        <!-- SOUNDS PANEL (session-limited for Focus: 20 then Complete) -->
+        <section id="panel-sounds" class="panel">
+          <h2 class="section-title">🔊 Focus Sounds</h2>
+          <div class="card">
+            <div class="controls">
+              <button class="btn dark" onclick="startSoundSession()">Start session</button>
+              <button class="btn dark" onclick="show('home')">🏠 Home</button>
+            </div>
+            <div class="big-text" id="sound-display">—</div>
+            <div class="controls">
+              <button class="btn ok" onclick="nextSound()">Next</button>
+              <button class="btn practice" onclick="markSound()">Needs practice</button>
+            </div>
+            <p style="text-align:center;margin-top:8px;color:#cfe1ff"><span id="sound-progress">0</span>/20 this session</p>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <h3 class="section-title" style="margin-top:0">All Focus Sounds</h3>
+            <div id="all-sounds" class="chips" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- WORDS PANEL (session-limited 10 then Complete) -->
+        <section id="panel-words" class="panel">
+          <h2 class="section-title">💎 Focus Words</h2>
+          <div class="card">
+            <div class="controls">
+              <button class="btn dark" onclick="startWordSession()">Start session</button>
+              <button class="btn dark" onclick="show('home')">🏠 Home</button>
+            </div>
+            <div class="big-text" id="word-display">—</div>
+            <div class="controls">
+              <button class="btn ok" onclick="nextWord()">Next</button>
+              <button class="btn practice" onclick="markWord()">Needs practice</button>
+            </div>
+            <p style="text-align:center;margin-top:8px;color:#cfe1ff"><span id="word-progress">0</span>/10 this session</p>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <h3 class="section-title" style="margin-top:0">All Focus Words</h3>
+            <div id="all-words" class="list"></div>
+          </div>
+        </section> class="panel">
+          <h2 class="section-title">💎 Focus Words</h2>
+          <div class="card">
+            <div class="controls">
+              <button class="btn dark" onclick="startWordSession()">Start session</button>
+              <button class="btn dark" onclick="show('home')">🏠 Home</button>
+            </div>
+            <div class="big-text" id="word-display">—</div>
+            <div class="controls">
+              <button class="btn ok" onclick="nextWord()">Next</button>
+              <button class="btn practice" onclick="markWord()">Needs practice</button>
+            </div>
+            <p style="text-align:center;margin-top:8px;color:#cfe1ff"><span id="word-progress">0</span>/10 this session</p>
+          </div>
+        </section>
+
+        <!-- SENTENCES PANEL (do 4 then certificate) -->
+        <section id="panel-sentences" class="panel">
+          <h2 class="section-title">📖 Focus Sentences</h2>
+          <div class="card">
+            <div class="controls">
+              <button class="btn dark" onclick="restartSentences()">Start set</button>
+              <button class="btn dark" onclick="show('home')">🏠 Home</button>
+            </div>
+            <div id="sentence-display" class="sentence" aria-live="polite"></div>
+            <div class="controls">
+              <button class="btn dark" onclick="prevSentence()">Prev</button>
+              <button class="btn ok" onclick="nextSentence()">Next</button>
+            </div>
+            <p style="text-align:center;margin-top:8px;color:#cfe1ff"><span id="sentence-progress">0</span>/4 this set</p>
+            <p style="text-align:center;margin-top:8px;color:#cfe1ff">Tap any unknown word to save it to Practice Words.</p>
+          </div>
+        </section>
+
+        <!-- STORIES PANEL (3 lines split by full stops) -->
+        <section id="panel-stories" class="panel">
+          <h2 class="section-title">🎮 Stories</h2>
+          <div class="card">
+            <div class="controls">
+              <label for="story-topic" style="font-weight:800">Topic:</label>
+              <select id="story-topic" class="nav" onchange="loadStory(0)">
+                <option value="teddies">Teddies</option>
+                <option value="minecraft">Minecraft</option>
+                <option value="roblox">Roblox</option>
+              </select>
+              <button class="btn dark" onclick="show('home')">🏠 Home</button>
+              <button class="btn dark" onclick="prevStory()">Prev</button>
+              <button class="btn ok" onclick="nextStory()">Next</button>
+            </div>
+            <div id="story-container" class="story-block" aria-live="polite"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- PRACTICE MODAL (Adults) -->
+  <div id="practice-modal" class="modal" aria-modal="true" role="dialog">
+    <div class="modal-card">
+      <h3>Practice (Adults)</h3>
+      <p style="margin-top:0;color:#cfe1ff">Manage the items you've flagged as <em>Needs practice</em>.</p>
+      <div class="grid">
+        <div class="card" style="background:var(--panel)">
+          <div style="font-size:1.1rem;font-weight:800">Practice Sounds <span id="count-practice-sounds" class="counter">0</span></div>
+          <div id="folder-sounds" class="chips" aria-live="polite"></div>
+          <div class="controls">
+            <button class="btn ok" onclick="practiceRun('sounds')">Practice 20</button>
+            <button class="btn clear" onclick="clearFolder('sounds')">Clear</button>
+          </div>
+        </div>
+        <div class="card" style="background:var(--panel)">
+          <div style="font-size:1.1rem;font-weight:800">Practice Words <span id="count-practice-words" class="counter">0</span></div>
+          <div id="folder-words" class="chips" aria-live="polite"></div>
+          <div class="controls">
+            <button class="btn ok" onclick="practiceRun('words')">Practice 10</button>
+            <button class="btn clear" onclick="clearFolder('words')">Clear</button>
+          </div>
+        </div>
+      </div>
+      <div class="controls"><button class="btn dark" onclick="closePracticeModal()">Close</button></div>
+    </div>
+  </div>
+
+  <!-- COMPLETE MODAL -->
+  <div id="complete-modal" class="modal" aria-modal="true" role="dialog">
+    <div class="modal-card" style="text-align:center">
+      <h3>🏆 COMPLETE!</h3>
+      <p style="color:#cfe1ff" id="complete-text">Great job!</p>
+      <div class="controls"><button class="btn ok" onclick="closeComplete()">OK</button></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Reset!</div>
+
+  <script>
+    // ------------------ DATA ------------------
+    const FOCUS_SOUND_GROUPS = [
+      ["s","a","t","p","i"],
+      ["n","m","d","g","o"],
+      ["c","k","ck","e","u"],
+      ["r","h","b","l","f"],
+      ["j","v","w","y","x"],
+      ["z","qu","ch","sh","th"],
+      ["ng","nk"],
+      ["ai","ee","igh","oa","oo"],
+      ["ar","oo","or","ur","ow"],
+      ["oi","ear","air","er"]
+    ];
+    const FOCUS_SOUNDS = FOCUS_SOUND_GROUPS.flat();
+
+    const FOCUS_WORDS = [
+      "mat","dig","red","sock","bell","mess","fox","yes","shell","wing","chip","wink","quack",
+      "ships","sings","wait","feel","light","coat","food","park","wood","born","hurt","down","join",
+      "hear","pair","hammer","puppet","rubbish","helmet","morning","garden","fishes","lightning",
+      "rooftop","tent","truck","stamp","strong","sprint","toast","growl","spear","screen","croaked",
+      "painted","smeared","brighter","greenest","painting","children","lunchbox","important"
+    ];
+
+    const FOCUS_SENTENCES = [
+      "The cat is on the mat.",
+      "I see a pig.",
+      "The dog is red.",
+      "A fox jumps.",
+      "The bell is big.",
+      "The goat eats a coat.",
+      "I hear the rain.",
+      "She has a crown.",
+      "The rabbit is asleep.",
+      "The bird sings.",
+      "The frog drinks milk.",
+      "We must jump and sprint.",
+      "Chloe draws a brown tree.",
+      "The strong wind blew past.",
+      "They walked across the street."
+    ];
+
+    const STORIES = {
+      teddies: [
+        "Teddy sits on a mat. He has a hat. He can see a big red bell. The bear runs and jumps.",
+        "Ted and his teddy find a sock, a book, and a doll. They sit under a lamp. The lamp is bright and soft.",
+        "A small teddy in a brown coat sleeps next to a lamp. A child holds it tight. The child dreams of stars.",
+        "The teddy meets another bear. They bump paws, stomp, and stand. The moon is bright. The night song is long.",
+        "Teddy and friend spot a frog and a moth. They run fast, stop, jump. The frog sings. The moth flies."
+      ],
+      minecraft: [
+        "Steve digs dirt. He picks up a rock. He bats at a bat. The light is dim.",
+        "Alex can build a hut, a room, a camp. She stacks wood, rock, plank. The sun sets.",
+        "Creeper pops in the dark. Steve runs fast. He jumps, sprints, climbs a trunk. The spark fades.",
+        "A torch is lit. Steve lights more torches. He crafts a sword. The sword clangs and strikes.",
+        "The wolf howls at night. A skeleton shoots arrow. Steve digs shelter from rain. The rain drops thump."
+      ],
+      roblox: [
+        "A kid logs in. He picks up a block. He jumps and runs. He wins a map.",
+        "Lily’s avatar has blue shoes and a cap. She builds a tower, a span, a bridge. The span is long.",
+        "The game has a quest. Lily must cross a swamp, a cliff, a trench. She grips a rope, swings, lands.",
+        "A friend joins. They sprint, chat, craft. They find a chest, a lamp, a gem. They cheer.",
+        "It is night in Roblox. An owl hoots. The wind blows. The twins crouch, clutch their torch, stay safe."
+      ]
+    };
+
+    // ------------------ PERSISTENCE ------------------
+    const store = {
+      get(key, fallback){
+        try{ return JSON.parse(localStorage.getItem(key)) ?? fallback }catch(e){ return fallback }
+      },
+      set(key, value){ localStorage.setItem(key, JSON.stringify(value)) }
+    }
+
+    const KEY_PS = 'practiceSounds';
+    const KEY_PW = 'practiceWords';
+    const KEY_ENTERED = 'enteredApp';
+
+    if(!store.get(KEY_PS)) store.set(KEY_PS, []);
+    if(!store.get(KEY_PW)) store.set(KEY_PW, []);
+
+    // ------------------ UTILS ------------------
+    function shuffle(arr){
+      const a = arr.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+      }
+      return a;
+    }
+
+    function show(name){
+      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+      document.getElementById(`panel-${name}`).classList.add('active');
+      if(name==='home'){ renderFolders(); updateBadges(); }
+      else { updateBadges(); }
+    }
+
+    // ---------- Badges & Practice Modal ----------
+    function updateBadges(){
+      const ps = store.get(KEY_PS, []); const pw = store.get(KEY_PW, []);
+      const bHome = document.getElementById('badge-home');
+      const bS = document.getElementById('badge-sounds');
+      const bW = document.getElementById('badge-words');
+      const total = ps.length + pw.length;
+      bHome.style.display = total>0 ? 'inline-block' : 'none';
+      bHome.textContent = total>0 ? total : '';
+      bS.style.display = ps.length>0 ? 'inline-block' : 'none'; bS.textContent = ps.length || '';
+      bW.style.display = pw.length>0 ? 'inline-block' : 'none'; bW.textContent = pw.length || '';
+    }
+
+    function openPracticeModal(e){ e&&e.stopPropagation(); renderFolders(); document.getElementById('practice-modal').classList.add('show'); }
+    function closePracticeModal(){ document.getElementById('practice-modal').classList.remove('show'); }
+
+    function addToPractice(type, item){
+      const key = type==='sound' ? KEY_PS : KEY_PW;
+      const data = store.get(key, []);
+      if(!data.includes(item)){
+        data.push(item);
+        store.set(key, data);
+        updateBadges();
+      }
+    }
+    function removeFromPractice(type, item){
+      const key = type==='sound' ? KEY_PS : KEY_PW;
+      const data = store.get(key, []); const idx = data.indexOf(item);
+      if(idx>-1){ data.splice(idx,1); store.set(key,data); renderFolders(); updateBadges(); }
+    }
+    function clearFolder(kind){
+      if(kind==='sounds') store.set(KEY_PS, []);
+      if(kind==='words') store.set(KEY_PW, []);
+      renderFolders(); updateBadges();
+      showToast('Cleared');
+    }
+
+    function renderFolders(){
+      const ps = store.get(KEY_PS, []);
+      const pw = store.get(KEY_PW, []);
+      document.getElementById('count-practice-sounds').textContent = ps.length;
+      document.getElementById('count-practice-words').textContent = pw.length;
+      const fs = document.getElementById('folder-sounds'); fs.innerHTML='';
+      ps.forEach(s=>{
+        const chip=document.createElement('div'); chip.className='chip'; chip.innerHTML=`${s} <button aria-label="remove" onclick="removeFromPractice('sound','${s}')">✕</button>`; fs.appendChild(chip);
+      })
+      const fw = document.getElementById('folder-words'); fw.innerHTML='';
+      pw.forEach(w=>{
+        const chip=document.createElement('div'); chip.className='chip'; chip.innerHTML=`${w} <button aria-label="remove" onclick="removeFromPractice('word','${w}')">✕</button>`; fw.appendChild(chip);
+      })
+    }
+
+    function practiceRun(kind){
+      if(kind==='sounds') { practiceSoundsSession = shuffle(store.get(KEY_PS, [])).slice(0,20); soundIndex=0; updateSoundFromPractice(); closePracticeModal(); show('sounds'); }
+      else { practiceWordsSession = shuffle(store.get(KEY_PW, [])).slice(0,10); wordIndex=0; updateWordFromPractice(); closePracticeModal(); show('words'); }
+    }
+
+    // ---------- Toast & Complete ----------
+    function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1200); }
+    function showComplete(text){ document.getElementById('complete-text').textContent=text; document.getElementById('complete-modal').classList.add('show'); }
+    function closeComplete(){ document.getElementById('complete-modal').classList.remove('show'); }
+
+    // ------------------ SOUNDS (Focus: max 20) ------------------
+    let soundSession = [];
+    let soundIndex = 0;
+    let usePracticeSounds = false;
+    let practiceSoundsSession = [];
+
+    function renderAllSounds(){
+      const host = document.getElementById('all-sounds');
+      if(!host) return;
+      host.innerHTML = '';
+      FOCUS_SOUND_GROUPS.forEach(group=>{
+        group.forEach(s=>{
+          const chip = document.createElement('div');
+          chip.className = 'chip';
+          chip.textContent = s;
+          host.appendChild(chip);
+        });
+      });
+    }
+
+    function startSoundSession(){ usePracticeSounds=false; soundSession = shuffle(FOCUS_SOUNDS).slice(0,20); soundIndex=0; document.getElementById('sound-progress').textContent=0; updateSound(); }
+    function updateSound(){
+      const current = soundSession[soundIndex];
+      if(current===undefined){ showComplete('Sounds complete! ⚡'); return; }
+      document.getElementById('sound-display').textContent = current ?? '—';
+      document.getElementById('sound-progress').textContent = Math.min(soundIndex+1,20);
+    }
+    function updateSoundFromPractice(){ usePracticeSounds=true; document.getElementById('sound-progress').textContent=0; const current = practiceSoundsSession[0]; document.getElementById('sound-display').textContent = current ?? '—'; }
+    function nextSound(){
+      if(usePracticeSounds){
+        soundIndex++;
+        if(soundIndex>=practiceSoundsSession.length || soundIndex>=20){ showComplete('Practice Sounds complete! ⚡'); return; }
+        document.getElementById('sound-display').textContent = practiceSoundsSession[soundIndex] ?? '—';
+        document.getElementById('sound-progress').textContent = Math.min(soundIndex+1,20);
+      }else{
+        soundIndex++;
+        if(soundIndex>=soundSession.length || soundIndex>=20){ showComplete('Sounds complete! ⚡'); return; }
+        updateSound();
+      }
+    }
+    function markSound(){
+      const s = usePracticeSounds ? practiceSoundsSession[soundIndex] : soundSession[soundIndex];
+      if(s) addToPractice('sound', s);
+    }
+
+    // ------------------ WORDS (Focus: max 10) ------------------
+    let wordSession = [];
+    let wordIndex = 0;
+    let usePracticeWords = false;
+    let practiceWordsSession = [];
+
+    function renderAllWords(){
+      const host = document.getElementById('all-words');
+      if(!host) return;
+      host.innerHTML = '';
+      FOCUS_WORDS.forEach(w=>{
+        const d = document.createElement('div');
+        d.className = 'item';
+        d.textContent = w;
+        host.appendChild(d);
+      });
+    }
+
+    function startWordSession(){ usePracticeWords=false; wordSession = shuffle(FOCUS_WORDS).slice(0,10); wordIndex=0; document.getElementById('word-progress').textContent=0; updateWord(); }
+    function updateWord(){
+      const current = wordSession[wordIndex];
+      if(current===undefined){ showComplete('Words complete! 💎'); return; }
+      document.getElementById('word-display').textContent = current ?? '—';
+      document.getElementById('word-progress').textContent = Math.min(wordIndex+1,10);
+    }
+    function updateWordFromPractice(){ usePracticeWords=true; document.getElementById('word-progress').textContent=0; const current = practiceWordsSession[0]; document.getElementById('word-display').textContent = current ?? '—'; }
+    function nextWord(){
+      if(usePracticeWords){
+        wordIndex++;
+        if(wordIndex>=practiceWordsSession.length || wordIndex>=10){ showComplete('Practice Words complete! 💎'); return; }
+        document.getElementById('word-display').textContent = practiceWordsSession[wordIndex] ?? '—';
+        document.getElementById('word-progress').textContent = Math.min(wordIndex+1,10);
+      }else{
+        wordIndex++;
+        if(wordIndex>=wordSession.length || wordIndex>=10){ showComplete('Words complete! 💎'); return; }
+        updateWord();
+      }
+    }
+    function markWord(){
+      const w = usePracticeWords ? practiceWordsSession[wordIndex] : wordSession[wordIndex];
+      if(w) addToPractice('word', w);
+    }
+
+    // ------------------ SENTENCES (do 4 → complete) ------------------
+    let sentenceIndex = 0;
+    let sentenceCount = 0;
+    function restartSentences(){ sentenceIndex=0; sentenceCount=0; renderSentence(); updateSentenceProgress(); }
+    function updateSentenceProgress(){ document.getElementById('sentence-progress').textContent = Math.min(sentenceCount,4); }
+    function renderSentence(){
+      const host = document.getElementById('sentence-display');
+      host.innerHTML = '';
+      const text = FOCUS_SENTENCES[sentenceIndex];
+      text.split(' ').forEach((raw,i)=>{
+        const clean = raw.replace(/[.,!?]/g,'');
+        const span = document.createElement('span');
+        span.className='word';
+        span.textContent = raw + (i<text.length-1?'':'');
+        span.onclick = ()=>{ span.classList.toggle('marked'); addToPractice('word', clean.toLowerCase()); };
+        host.appendChild(span);
+        host.appendChild(document.createTextNode(' '));
+      })
+    }
+    function nextSentence(){
+      sentenceCount++;
+      updateSentenceProgress();
+      if(sentenceCount>=4){ showComplete('Sentences complete! 📖'); return; }
+      sentenceIndex = (sentenceIndex + 1) % FOCUS_SENTENCES.length; renderSentence();
+    }
+    function prevSentence(){ sentenceIndex = (sentenceIndex - 1 + FOCUS_SENTENCES.length) % FOCUS_SENTENCES.length; renderSentence(); }
+
+    // ------------------ STORIES (3 lines by full stops) ------------------
+    let storyIndex = 0;
+    function loadStory(idx){
+      const topic = document.getElementById('story-topic').value;
+      storyIndex = idx;
+      const text = STORIES[topic][storyIndex];
+      const host = document.getElementById('story-container');
+      host.innerHTML='';
+      const sentences = text.split('.').map(s=>s.trim()).filter(Boolean).slice(0,3);
+      sentences.forEach(line=>{
+        const lineDiv = document.createElement('div');
+        lineDiv.className='story-line';
+        line.split(' ').forEach((raw,i)=>{
+          const clean = raw.replace(/[.,!?]/g,'');
+          const span = document.createElement('span');
+          span.className='word';
+          span.textContent = raw + (i<line.length-1?'':'');
+          span.onclick = ()=>{ span.classList.toggle('marked'); addToPractice('word', clean.toLowerCase()); };
+          lineDiv.appendChild(span);
+          lineDiv.appendChild(document.createTextNode(' '));
+        });
+        host.appendChild(lineDiv);
+      })
+    }
+    function nextStory(){ const topic = document.getElementById('story-topic').value; storyIndex = (storyIndex + 1) % STORIES[topic].length; loadStory(storyIndex); }
+    function prevStory(){ const topic = document.getElementById('story-topic').value; storyIndex = (storyIndex - 1 + STORIES[topic].length) % STORIES[topic].length; loadStory(storyIndex); }
+
+    // ------------------ INIT ------------------
+    (function init(){
+      if(store.get(KEY_ENTERED,false)) show('home'); else show('landing');
+      updateBadges();
+      // prepare first displays
+      document.getElementById('sound-display').textContent='—';
+      document.getElementById('word-display').textContent='—';
+      // render full lists so adults/children can see the complete sets
+      renderAllSounds();
+      renderAllWords();
+      restartSentences();
+      loadStory(0);
+    })();
+  </script>
+</body>
+</html>
